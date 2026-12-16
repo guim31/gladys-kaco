@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
 ### Added
 
 - KACO blueplanet inverters on the local network, over Modbus TCP (SunSpec):
@@ -23,3 +25,6 @@ the notes of the version's GitHub Release.
   answers again; scene action "Read the KACO inverter".
 - "Test the connection" action.
 - Texts and documentation in English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-kaco/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-kaco/releases/tag/v1.0.0
