@@ -54,9 +54,9 @@ die er liefert:
   Übertemperatur…), als Text.
 
 SunSpec liefert den Gesamtzähler, nicht die Tagesproduktion: „Produktion
-heute“ ist dieser Zähler minus seinem Wert zu Tagesbeginn. Nach der ersten
-Installation erscheint sie am nächsten Morgen, denn ein angebrochener Tag
-wäre falsch. Der Wechselrichter bleibt nachts per Modbus erreichbar (er
+heute“ ist dieser Zähler minus seinem Wert zu Tagesbeginn. Tagsüber installiert, erscheint sie am nächsten Morgen, denn ein
+angebrochener Tag wäre falsch; nachts oder vor Sonnenaufgang installiert,
+sofort. Der Wechselrichter bleibt nachts per Modbus erreichbar (er
 schläft nur): Die Leistung ist 0, die anderen Werte behalten ihren letzten
 Tageswert.
 
@@ -68,7 +68,8 @@ Karten im Szenen-Editor (Gladys 5.1 oder neuer), unter **Integrationen**:
   Ereignis tritt auf, oder der Wechselrichter geht in Störung. Filtere nach
   den Ereignissen, die dich interessieren; die folgenden Aktionen erhalten
   den Ereignis-Schlüssel und seine Beschreibung. Dasselbe Ereignis löst
-  höchstens alle 10 Minuten einmal aus.
+  höchstens alle 10 Minuten einmal aus. Schläft der Wechselrichter oder ist
+  er aus, löst nur eine Störung aus (die Meldungen der Nacht sind normal).
 - **KACO-Wechselrichter antwortet nicht mehr** (Auslöser) — der
   Wechselrichter hat dreimal hintereinander nicht geantwortet (Netz,
   Stromversorgung, anderer Modbus-Client).

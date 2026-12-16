@@ -654,24 +654,6 @@
       "icon": "sun",
       "settings": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": {
-            "en": "Inverter",
-            "fr": "Onduleur",
-            "de": "Wechselrichter",
-            "es": "Inversor"
-          },
-          "description": {
-            "en": "Empty: the configured inverter.",
-            "fr": "Vide : l'onduleur configuré.",
-            "de": "Leer: der eingerichtete Wechselrichter.",
-            "es": "Vacío: el inversor configurado."
-          },
-          "required": false
-        },
-        {
           "key": "show_chart",
           "type": "boolean",
           "label": {

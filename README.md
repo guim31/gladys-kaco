@@ -82,7 +82,10 @@ help).
 
 - One inverter per installation of the integration.
 - Read-only.
-- Production today shows up the morning after the first installation.
+- Production today shows up the morning after an installation made during
+  the day.
+- Scene events for SunSpec flags are not filtered beyond the night: report
+  any spurious event in an issue.
 
 ## Development
 

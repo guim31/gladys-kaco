@@ -52,9 +52,8 @@ proporciona:
   texto.
 
 SunSpec proporciona el contador total, no la producción del día:
-«Producción de hoy» es ese contador menos su valor al inicio del día. Tras
-la primera instalación aparece a la mañana siguiente, porque un día parcial
-sería erróneo. El inversor sigue accesible por Modbus de noche (solo
+«Producción de hoy» es ese contador menos su valor al inicio del día. Instalada de día, aparece a la mañana siguiente, porque un día parcial
+sería erróneo; instalada de noche o antes del amanecer, al momento. El inversor sigue accesible por Modbus de noche (solo
 duerme): la potencia vale 0 y los demás valores conservan su último valor
 del día.
 
@@ -66,7 +65,8 @@ Tarjetas del editor de escenas (Gladys 5.1 o posterior), en
 - **Inversor KACO: evento o fallo** (disparador) — aparece un nuevo evento,
   o el inversor entra en fallo. Filtre los eventos que le interesen; las
   acciones siguientes disponen de la clave del evento y de su descripción.
-  Un mismo evento se dispara como mucho una vez cada 10 minutos.
+  Un mismo evento se dispara como mucho una vez cada 10 minutos. Con el inversor en reposo o apagado,
+  solo un fallo lo dispara (las señales de la noche son habituales).
 - **El inversor KACO deja de responder** (disparador) — el inversor no ha
   respondido tres lecturas seguidas (red, alimentación, otro cliente
   Modbus).

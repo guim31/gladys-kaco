@@ -347,3 +347,48 @@ test('feature ids stay the same, whatever the language', async () => {
     await de.stop();
   }
 });
+
+test('a new address saved during a read is read at once, not at the next cycle', async () => {
+  const now = fakeNow();
+  const world = await createWorld({ now });
+  try {
+    world.server.behaviour.latencyMs = 150;
+    now.advance(30000);
+    const cycle = world.app.cycle();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await world.fake.configUpdated({
+      host: world.server.host,
+      port: world.server.port,
+      unit_id: 2,
+    });
+    await cycle;
+    assert.equal(world.app.config.unitId, 2);
+    assert.ok(world.app.layout, 'the new target was walked');
+    assert.ok(world.app.reading, 'and read');
+    assert.deepEqual(world.fake.connectionStatus, { connected: true });
+  } finally {
+    await world.stop();
+  }
+});
+
+test('asleep, the routine night flags fire no scene, a fault still does', async () => {
+  const now = fakeNow();
+  const world = await createWorld({ now, image: 'asleep' });
+  try {
+    world.load(patch(loadImage('asleep'), 103, { 41: 2 ** 4 })); // grid disconnect, asleep
+    now.advance(30000);
+    await world.app.cycle();
+    assert.equal(world.fake.sceneEvents.length, 0);
+    assert.match(world.state('events'), /.+/);
+
+    world.load(patch(loadImage('producing'), 103, { 41: 2 ** 4 })); // still there, producing
+    now.advance(30000);
+    await world.app.cycle();
+    assert.deepEqual(
+      world.fake.sceneEvents.map((e) => e.data.event),
+      ['grid_disconnect'],
+    );
+  } finally {
+    await world.stop();
+  }
+});

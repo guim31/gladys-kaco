@@ -38,6 +38,8 @@ export const HEARTBEAT_MS = 6 * 60 * 60 * 1000;
 const STORE_KEY = 'inverter';
 // The widget content follows the states: one nudge a minute at most.
 const WIDGET_NUDGE_MS = 60 * 1000;
+// Off (1) and asleep (2): no event scene for the routine flags of the night.
+const QUIET_STATES = new Set([1, 2]);
 
 /** The multi-language reason of a failed exchange with the inverter. */
 export function failureMessage(err) {
@@ -103,6 +105,7 @@ export function createApp({
   let timer = null;
   let stopped = false;
   let running = null; // the read in progress
+  let runningFor = null; // { generation, rescan } of that read
   let generation = 0; // bumped on every configuration change
 
   const where = () => `${config.host}:${config.port}`;
@@ -223,7 +226,14 @@ export function createApp({
         reading.fetchedAt,
       );
     }
-    await triggers.readingOk(deviceId(), eventKeys(reading), config.language);
+    // Asleep or off, a KACO may flag grid or DC disconnection every dusk:
+    // only a fault fires a scene then (the text feature still lists all).
+    const keys = eventKeys(reading);
+    await triggers.readingOk(
+      deviceId(),
+      QUIET_STATES.has(reading.state) ? keys.filter((key) => key === 'fault') : keys,
+      config.language,
+    );
     await publishStates();
   }
 
@@ -240,8 +250,11 @@ export function createApp({
   }
 
   /** Walk the SunSpec map, publish the device, keep the layout in /data. */
-  async function discover() {
+  async function discover(startedFor) {
     const found = await scanLayout(client);
+    if (startedFor !== generation) {
+      return found.reading; // the configuration changed meanwhile: dropped by readOnce
+    }
     const previous = layout;
     layout = found.layout;
     const { identity } = layout;
@@ -268,7 +281,8 @@ export function createApp({
     const startedFor = generation;
     lastAttemptAt = now();
     try {
-      const next = !layout || rescan ? await discover() : await readValues(client, layout);
+      const next =
+        !layout || rescan ? await discover(startedFor) : await readValues(client, layout);
       if (startedFor !== generation) {
         return; // the configuration changed meanwhile
       }
@@ -287,14 +301,27 @@ export function createApp({
     }
   }
 
-  /** One read at a time: a caller arriving during a read waits for it. */
-  function read(options) {
-    if (!running) {
-      running = readOnce(options).finally(() => {
-        running = null;
-      });
+  /**
+   * One read at a time: a caller arriving during a read waits for it, unless
+   * that read is for an older configuration or does not walk the map when a
+   * walk is asked: then a new read follows it.
+   */
+  function read(options = {}) {
+    const rescan = Boolean(options.rescan);
+    if (running && runningFor.generation === generation && (runningFor.rescan || !rescan)) {
+      return running;
     }
-    return running;
+    const next = (running ?? Promise.resolve()).catch(() => {}).then(() => readOnce({ rescan }));
+    running = next;
+    runningFor = { generation, rescan };
+    next
+      .finally(() => {
+        if (running === next) {
+          running = null;
+        }
+      })
+      .catch(() => {});
+    return next;
   }
 
   async function cycle() {

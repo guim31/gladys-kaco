@@ -47,9 +47,8 @@ One device per inverter, named after its model, with the values it reports:
   (ground fault, grid voltage, overtemperature…), as text.
 
 SunSpec gives the lifetime counter, not the day's production: "Production
-today" is that counter minus its value at the start of the day. After the
-first installation it shows up the next morning, as a partial day would be
-wrong. The inverter stays on Modbus at night (it only sleeps): power reads 0
+today" is that counter minus its value at the start of the day. Installed during the day, it shows up the next morning, as a partial day
+would be wrong; installed at night or before sunrise, at once. The inverter stays on Modbus at night (it only sleeps): power reads 0
 and the other values keep their last daytime value.
 
 ## Scenes
@@ -59,7 +58,8 @@ Cards in the scene editor (Gladys 5.1 or later), under **Integrations**:
 - **KACO inverter: event or fault** (trigger) — a new event appears, or the
   inverter goes into fault. Filter on the events you care about; the next
   actions can use the event key and its description. The same event fires at
-  most once every 10 minutes.
+  most once every 10 minutes. While the inverter is asleep or off, only a
+  fault fires it (the flags of the night are routine).
 - **KACO inverter stops answering** (trigger) — the inverter stopped answering
   for three reads in a row (network, power supply, another Modbus client).
 - **KACO inverter answers again** (trigger) — it answers again.

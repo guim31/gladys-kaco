@@ -53,9 +53,9 @@ fournit :
   surchauffe…), en texte.
 
 SunSpec fournit le compteur total, pas la production du jour : « Production
-du jour » est ce compteur moins sa valeur en début de journée. Après la
-première installation, elle apparaît le lendemain matin, car une journée
-partielle serait fausse. L'onduleur reste joignable en Modbus la nuit (il ne
+du jour » est ce compteur moins sa valeur en début de journée. Installée en journée, elle apparaît le lendemain matin, car une journée
+partielle serait fausse ; installée la nuit ou avant le lever du soleil,
+aussitôt. L'onduleur reste joignable en Modbus la nuit (il ne
 fait que dormir) : la puissance vaut 0 et les autres valeurs gardent leur
 dernière valeur de la journée.
 
@@ -68,7 +68,8 @@ Cartes de l'éditeur de scènes (Gladys 5.1 ou plus récent), dans
   événement apparaît, ou l'onduleur passe en défaut. Filtrez sur les
   événements qui vous intéressent ; les actions suivantes disposent de la
   clé de l'événement et de sa description. Un même événement se déclenche
-  au plus une fois toutes les 10 minutes.
+  au plus une fois toutes les 10 minutes. Onduleur en veille ou éteint, seul
+  un défaut le déclenche (les signalements de la nuit sont courants).
 - **L'onduleur KACO ne répond plus** (déclencheur) — l'onduleur n'a pas
   répondu trois lectures de suite (réseau, alimentation, autre client
   Modbus).
