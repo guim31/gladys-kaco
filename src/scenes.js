@@ -1,41 +1,50 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene action `read_inverter`: read the inverter now and hand its values to
+// the next actions of the scene ({{...ac_power}}, {{...production_today}}...),
+// e.g. for a daily production message at sunset. The device states hold the
+// same values, but a scene cannot put a device state into a message text with
+// the state in words, nor be sure it is fresh: this action can.
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// A reading younger than 10 s is reused (no second request). Every failure
+// throws an ActionFailure, shown in red by Gladys.
 // -----------------------------------------------------------------------------
 
-import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { ActionFailure, SCENE_ERRORS, eventsLine, pick, stateText } from './i18n.js';
+import { eventKeys, stateName } from './devices.js';
 
-const logger = createLogger({ name: 'scenes' });
+export const SCENE_ACTIONS_KEYS = { readInverter: 'read_inverter' };
+export const FRESH_MS = 10 * 1000;
 
-export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
-  },
-};
+/**
+ * @param {object} options
+ * @param {() => object} options.config
+ * @param {() => object} options.inverter the app's inverter access: { externalId(), fresh(maxAgeMs), todayWh() }
+ */
+export function createSceneActions({ config, inverter }) {
+  return {
+    async [SCENE_ACTIONS_KEYS.readInverter](fields = {}) {
+      const { language } = config();
+      const access = inverter();
+      if (!access.configured()) {
+        throw new ActionFailure(SCENE_ERRORS.notConfigured);
+      }
+      const externalId = access.externalId();
+      if (fields.device && externalId && fields.device !== externalId) {
+        throw new ActionFailure(SCENE_ERRORS.unknownDevice);
+      }
+      // Throws an ActionFailure with the reason when the inverter does not answer.
+      const reading = await access.fresh(FRESH_MS);
+      const todayWh = access.todayWh();
+      const name = stateName(reading.state);
+      return {
+        ac_power: reading.acPower === null ? null : Math.max(Math.round(reading.acPower), 0),
+        production_today: todayWh === null ? null : Math.round(todayWh) / 1000,
+        energy_total:
+          reading.energyTotalWh === null ? null : Math.round(reading.energyTotalWh) / 1000,
+        state: reading.state === null ? '' : pick(stateText(name, reading.state), language),
+        producing: name === 'producing' || name === 'throttled',
+        events: eventsLine(eventKeys(reading), language),
+      };
+    },
+  };
+}

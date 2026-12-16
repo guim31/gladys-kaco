@@ -1,67 +1,106 @@
-# Template de démonstration
+# KACO blueplanet
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Lit un onduleur solaire **KACO blueplanet** sur votre réseau local en
+**Modbus TCP (SunSpec)** : production instantanée, du jour et totale,
+puissance, tension et intensité des panneaux par tracker MPP, réseau,
+température, état de fonctionnement et événements. Sans cloud, sans compte.
+En lecture seule : l'intégration n'écrit jamais rien dans l'onduleur.
 
-## Ce que vous obtenez
+> Développée sans le matériel, à partir de la table de registres d'un vrai
+> blueplanet 8.6 TL3 INT (micrologiciel V5.53) : vos retours sont les
+> bienvenus.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Prérequis
+
+- Un onduleur KACO blueplanet relié à votre réseau en Ethernet (ou en Wi-Fi),
+  avec **SunSpec en Modbus TCP** : les gammes blueplanet actuelles (3.0 à
+  20.0 TL3, 25 à 165 TL3, NX3, hybrid) le parlent. Les anciens onduleurs sans
+  SunSpec (Powador, page `/realtime.csv` seule) ne sont pas pris en charge.
+- **Modbus TCP activé** dans l'interface web de l'onduleur (Paramètres →
+  Interfaces → Services réseau, parfois sous « Modbus/SunSpec »), port 502.
+- Une **adresse IP fixe** pour l'onduleur (réservation DHCP dans votre box).
+- L'onduleur n'accepte **qu'un client Modbus à la fois** : arrêtez tout autre
+  enregistreur ou domotique qui le lit en Modbus.
 
 ## Configuration
 
 1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+2. Saisissez l'**adresse IP** de l'onduleur. Gardez le port **502** et
+   l'identifiant d'esclave **1**, sauf derrière une passerelle RS-485 vers
+   Modbus TCP.
+3. Choisissez l'**intervalle de rafraîchissement** (30 secondes par défaut,
+   de 10 secondes à 5 minutes) et la **langue** des textes de l'appareil
+   (noms, état, événements).
+4. Enregistrez, ouvrez l'onglet **Découverte** et ajoutez l'onduleur.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+**Tester la connexion** (sous le formulaire) lit l'onduleur aussitôt et
+affiche son modèle, son micrologiciel, ses trackers, sa puissance et son
+état, ou la raison pour laquelle il ne peut pas être lu.
 
-## Actions
+## Appareil
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Un appareil par onduleur, au nom de son modèle, avec les valeurs qu'il
+fournit :
+
+- **Puissance AC** (W), **Production du jour** et **Production totale**
+  (kWh) ;
+- **Intensité AC** et tension de chaque phase ;
+- **Puissance DC**, tension et intensité des panneaux, et les mêmes **par
+  tracker MPP** s'il en a deux ou plus ;
+- **Température de l'onduleur** ;
+- **État de l'onduleur** (En production, En veille, Défaut…) et
+  **Événements de l'onduleur** (défaut d'isolement, tension réseau,
+  surchauffe…), en texte.
+
+SunSpec fournit le compteur total, pas la production du jour : « Production
+du jour » est ce compteur moins sa valeur en début de journée. Installée en journée, elle apparaît le lendemain matin, car une journée
+partielle serait fausse ; installée la nuit ou avant le lever du soleil,
+aussitôt. L'onduleur reste joignable en Modbus la nuit (il ne
+fait que dormir) : la puissance vaut 0 et les autres valeurs gardent leur
+dernière valeur de la journée.
 
 ## Scènes
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Cartes de l'éditeur de scènes (Gladys 5.1 ou plus récent), dans
+**Intégrations** :
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+- **Onduleur KACO : événement ou défaut** (déclencheur) — un nouvel
+  événement apparaît, ou l'onduleur passe en défaut. Filtrez sur les
+  événements qui vous intéressent ; les actions suivantes disposent de la
+  clé de l'événement et de sa description. Un même événement se déclenche
+  au plus une fois toutes les 10 minutes. Onduleur en veille ou éteint, seul
+  un défaut le déclenche (les signalements de la nuit sont courants).
+- **L'onduleur KACO ne répond plus** (déclencheur) — l'onduleur n'a pas
+  répondu trois lectures de suite (réseau, alimentation, autre client
+  Modbus).
+- **L'onduleur KACO répond à nouveau** (déclencheur) — il répond de nouveau.
+- **Lire l'onduleur KACO** (action) — le lit tout de suite et transmet aux
+  actions suivantes la puissance AC, la production du jour et totale, l'état,
+  « en production » et les événements, par exemple pour un message de
+  production au coucher du soleil.
 
 ## Tableau de bord
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Le widget **Onduleur KACO** affiche la production instantanée, du jour et
+totale, la température, un graphique de production sur 24 heures et une
+liste d'état : état, événements, panneaux, trackers MPP, tensions et
+fréquence du réseau, heure de la lecture. Le graphique et les lignes de
+détail ont chacun un réglage pour les masquer.
+
+## Limites
+
+- Lecture seule : ni bridage de puissance, ni réglage écrit.
+- Un onduleur par installation de l'intégration.
+- Sans le matériel, les valeurs ont été vérifiées sur de vraies captures de
+  registres, pas sur un onduleur en fonctionnement.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **L'onduleur refuse la connexion** : Modbus TCP est désactivé, ou un autre
+  port est réglé.
+- **L'onduleur a coupé la connexion** : un autre client Modbus est connecté
+  (enregistreur, autre domotique).
+- **Pas de table SunSpec** : SunSpec est désactivé, ou ce n'est pas un
+  onduleur SunSpec.
+- Journaux détaillés : journaux de l'intégration dans Gladys, avec
+  `LOG_LEVEL=debug`.

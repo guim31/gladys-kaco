@@ -1,61 +1,91 @@
-# Demo Devices Template
+# KACO blueplanet
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Reads a **KACO blueplanet** solar inverter on your local network over
+**Modbus TCP (SunSpec)**: production now, today and in total, the panels'
+power, voltage and current per MPP tracker, the grid, the temperature, the
+operating state and the events. No cloud, no account. Read-only: the
+integration never writes to the inverter.
 
-## What you get
+> Developed without the hardware, from the register map of a real blueplanet
+> 8.6 TL3 INT (firmware V5.53): feedback welcome.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## Requirements
+
+- A KACO blueplanet inverter connected to your network by Ethernet (or
+  Wi-Fi), with **SunSpec over Modbus TCP**: the current blueplanet ranges
+  (3.0 to 20.0 TL3, 25 to 165 TL3, NX3, hybrid) speak it. Older inverters
+  without SunSpec (Powador, the `/realtime.csv` page only) are not supported.
+- **Modbus TCP enabled** in the inverter's web interface (Settings →
+  Interfaces → Network services, sometimes under "Modbus/SunSpec"), port 502.
+- A **fixed IP address** for the inverter (a DHCP reservation in your router).
+- The inverter accepts **one Modbus client at a time**: stop any other logger
+  or home automation that reads it over Modbus.
 
 ## Configuration
 
 1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+2. Enter the **IP address** of the inverter. Keep port **502** and unit id
+   **1** unless the inverter sits behind an RS-485 to Modbus TCP gateway.
+3. Pick the **refresh interval** (30 seconds by default, 10 seconds to
+   5 minutes) and the **language** of the device texts (names, state,
+   events).
+4. Save, open the **Discovery** tab and add the inverter.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+**Test the connection** (under the form) reads the inverter at once and shows
+its model, firmware, trackers, power and state, or why it cannot be read.
 
-## Actions
+## Device
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+One device per inverter, named after its model, with the values it reports:
+
+- **AC power** (W), **Production today** and **Total production** (kWh);
+- **AC current** and the voltage of each phase;
+- **DC power**, voltage and current of the panels, and the same **per MPP
+  tracker** when it has two or more;
+- **Inverter temperature**;
+- **Inverter state** (Producing, Asleep, Fault…) and **Inverter events**
+  (ground fault, grid voltage, overtemperature…), as text.
+
+SunSpec gives the lifetime counter, not the day's production: "Production
+today" is that counter minus its value at the start of the day. Installed during the day, it shows up the next morning, as a partial day
+would be wrong; installed at night or before sunrise, at once. The inverter stays on Modbus at night (it only sleeps): power reads 0
+and the other values keep their last daytime value.
 
 ## Scenes
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+Cards in the scene editor (Gladys 5.1 or later), under **Integrations**:
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+- **KACO inverter: event or fault** (trigger) — a new event appears, or the
+  inverter goes into fault. Filter on the events you care about; the next
+  actions can use the event key and its description. The same event fires at
+  most once every 10 minutes. While the inverter is asleep or off, only a
+  fault fires it (the flags of the night are routine).
+- **KACO inverter stops answering** (trigger) — the inverter stopped answering
+  for three reads in a row (network, power supply, another Modbus client).
+- **KACO inverter answers again** (trigger) — it answers again.
+- **Read the KACO inverter** (action) — reads it now and hands AC power,
+  today's and total production, state, "producing" and events to the next
+  actions, e.g. for a production message at sunset.
 
 ## Dashboard
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+The **KACO inverter** widget shows production now, today and in total, the
+temperature, a 24-hour production chart, and a status list: state, events,
+panels, MPP trackers, grid voltages and frequency, time of the reading. The
+chart and the detail rows each have a setting to hide them.
+
+## Limits
+
+- Read-only: no power limitation, no settings written.
+- One inverter per installation of the integration.
+- Without the hardware, the values were checked against real register
+  captures, not against a running inverter.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **The inverter refuses the connection**: Modbus TCP is off, or another
+  port is set.
+- **The inverter closed the connection**: another Modbus client is
+  connected (a logger, another home automation).
+- **No SunSpec map**: SunSpec is off, or it is not a SunSpec inverter.
+- Detailed logs: integration logs in Gladys, with `LOG_LEVEL=debug`.

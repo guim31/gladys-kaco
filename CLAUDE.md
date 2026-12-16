@@ -31,16 +31,22 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only: createApp(), register(), connect()
+src/app.js                        handlers, refresh timer, status, badge, widget nudge
+src/modbus.js                     Modbus TCP client (one connection, retries, timeouts)
+src/sunspec.js                    SunSpec map: scanLayout() walks it, readValues() reads it
+src/devices.js                    the Gladys device and its states, from a layout and a reading
+src/dayEnergy.js                  production today from the lifetime counter (baseline in /data)
+src/triggers.js                   scene triggers (fault events, unreachable, reachable)
+src/scenes.js                     scene action read_inverter
+src/widgets.js                    the kaco_inverter widget content
+src/i18n.js                       every user-facing text, in en/fr/de/es
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/store.js, src/issues.js       /data JSON store; one log line per failure and recovery
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/                             node --test: fake Gladys + fake Modbus server (test/helpers)
+test/fixtures/kaco/               register images of a real blueplanet 8.6 TL3 INT
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +265,23 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## KACO blueplanet (cette intégration)
+
+- **Chemin choisi : SunSpec en Modbus TCP**, documenté par KACO (« Modbus SunSpec ») et parlé par
+  toutes les gammes blueplanet actuelles. L'API HTTP `/realtime.csv` des anciens modèles n'est pas
+  implémentée : non documentée, absente des modèles récents.
+- Carte SunSpec cherchée à 40000, puis 0 et 50000 ; modèles lus : 1 (identité), 103/102/101 en
+  entiers à facteurs d'échelle, sinon 113/112/111 en flottants, 160 (MPPT). Le KACO expose les deux
+  familles : les entiers sont préférés. Valeurs « non implémentées » (0x8000, 0xFFFF, facteur
+  d'échelle absent) lues comme `null` et jamais publiées.
+- **Un seul client Modbus à la fois** : une seconde connexion est réinitialisée. Le client garde
+  une connexion ouverte ; après un délai dépassé, le KACO garde encore l'ancienne un instant :
+  une réinitialisation juste après la connexion est retentée une fois après 500 ms.
+- La nuit, l'onduleur dort mais reste joignable : état `sleeping`, valeurs réseau parquées à 0
+  retenues (voir `sunspec.js`). Le compteur total ne doit jamais descendre (graphiques d'énergie).
+- SunSpec ne donne pas la production du jour : `dayEnergy.js` la calcule (repris de gladys-fronius),
+  inconnue le premier jour si l'intégration démarre en pleine production.
+- L'identifiant d'appareil est le numéro de série (modèle 1) ; à défaut, hôte-port-unit id.
+- Tests contre le faux serveur Modbus (`test/helpers/fakeModbus.js`, repris de gladys-modbus,
+  écrit indépendamment du client) chargé des images de registres réelles de kaco-modbus.
