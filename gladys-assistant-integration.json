@@ -1,177 +1,701 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "KACO blueplanet",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "KACO blueplanet solar inverters on the local network over Modbus SunSpec: power, energy, MPPT.",
+    "fr": "Onduleurs solaires KACO blueplanet en local (Modbus SunSpec) : puissance, énergie, MPPT, alarmes.",
+    "de": "KACO-blueplanet-Solarwechselrichter lokal per Modbus SunSpec: Leistung, Energie, MPPT, Alarme.",
+    "es": "Inversores solares KACO blueplanet en red local (Modbus SunSpec): potencia, energía, MPPT, alarmas."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-kaco:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-kaco/main/cover.png",
+  "categories": ["energy"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect your KACO inverter",
+        "fr": "Connecter votre onduleur KACO",
+        "de": "Deinen KACO-Wechselrichter verbinden",
+        "es": "Conectar su inversor KACO"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Gladys reads the inverter on your local network over Modbus TCP (SunSpec), without any cloud. First enable Modbus TCP in the inverter's web interface (Settings → Interfaces → Network services), then enter its IP address below, save, and open the Discover tab. The inverter accepts one Modbus client at a time.",
+        "fr": "Gladys lit l'onduleur sur votre réseau local en Modbus TCP (SunSpec), sans aucun cloud. Activez d'abord Modbus TCP dans l'interface web de l'onduleur (Paramètres → Interfaces → Services réseau), puis saisissez son adresse IP ci-dessous, enregistrez et ouvrez l'onglet Découverte. L'onduleur n'accepte qu'un client Modbus à la fois.",
+        "de": "Gladys liest den Wechselrichter in deinem lokalen Netz per Modbus TCP (SunSpec), ohne Cloud. Aktiviere zuerst Modbus TCP in der Weboberfläche des Wechselrichters (Konfiguration → Schnittstellen → Netzwerk-Dienste), gib dann unten seine IP-Adresse ein, speichere und öffne den Tab „Entdecken“. Der Wechselrichter nimmt nur einen Modbus-Client gleichzeitig an.",
+        "es": "Gladys lee el inversor en su red local por Modbus TCP (SunSpec), sin ninguna nube. Active primero Modbus TCP en la interfaz web del inversor (Configuración → Interfaces → Servicios de red), introduzca después su dirección IP abajo, guarde y abra la pestaña Descubrir. El inversor solo acepta un cliente Modbus a la vez."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://kaco-newenergy.com/",
+          "label": {
+            "en": "KACO new energy website",
+            "fr": "Site de KACO new energy",
+            "de": "Website von KACO new energy",
+            "es": "Sitio web de KACO new energy"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address",
+        "fr": "Adresse IP",
+        "de": "IP-Adresse",
+        "es": "Dirección IP"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Of the inverter (shown in your router or on its display). A fixed address is best. A host name works too.",
+        "fr": "De l'onduleur (visible dans votre box ou sur son écran). Une adresse fixe est préférable. Un nom d'hôte convient aussi.",
+        "de": "Des Wechselrichters (in deinem Router oder auf seinem Display zu sehen). Am besten eine feste Adresse. Ein Hostname geht auch.",
+        "es": "Del inversor (visible en su router o en su pantalla). Mejor una dirección fija. También sirve un nombre de host."
+      },
+      "placeholder": {
+        "en": "e.g. 192.0.2.30",
+        "fr": "ex. 192.0.2.30",
+        "de": "z. B. 192.0.2.30",
+        "es": "p. ej. 192.0.2.30"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
+      "key": "port",
       "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "Modbus TCP port",
+        "fr": "Port Modbus TCP",
+        "de": "Modbus-TCP-Port",
+        "es": "Puerto Modbus TCP"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "description": {
+        "en": "502 on KACO inverters.",
+        "fr": "502 sur les onduleurs KACO.",
+        "de": "502 bei KACO-Wechselrichtern.",
+        "es": "502 en los inversores KACO."
+      },
       "required": false,
-      "default": "celsius",
+      "default": 502,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "unit_id",
+      "type": "number",
+      "label": {
+        "en": "Unit id",
+        "fr": "Identifiant d'esclave (unit id)",
+        "de": "Unit-ID",
+        "es": "Identificador de unidad"
+      },
+      "description": {
+        "en": "1 for an inverter on the network. Change it only behind an RS-485 to Modbus TCP gateway.",
+        "fr": "1 pour un onduleur sur le réseau. À changer seulement derrière une passerelle RS-485 vers Modbus TCP.",
+        "de": "1 für einen Wechselrichter im Netz. Nur hinter einem RS-485-zu-Modbus-TCP-Gateway ändern.",
+        "es": "1 para un inversor en red. Cámbielo solo detrás de una pasarela RS-485 a Modbus TCP."
+      },
+      "required": false,
+      "default": 1,
+      "min": 0,
+      "max": 255
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often the inverter is read: two short Modbus requests each time.",
+        "fr": "Fréquence de lecture de l'onduleur : deux courtes requêtes Modbus à chaque fois.",
+        "de": "Wie oft der Wechselrichter gelesen wird: jeweils zwei kurze Modbus-Anfragen.",
+        "es": "Frecuencia de lectura del inversor: dos peticiones Modbus cortas cada vez."
+      },
+      "required": false,
+      "default": "30",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "10",
+          "label": {
+            "en": "10 seconds",
+            "fr": "10 secondes",
+            "de": "10 Sekunden",
+            "es": "10 segundos"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 seconds",
+            "fr": "15 secondes",
+            "de": "15 Sekunden",
+            "es": "15 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "120",
+          "label": {
+            "en": "2 minutes",
+            "fr": "2 minutes",
+            "de": "2 Minuten",
+            "es": "2 minutos"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the device texts",
+        "fr": "Langue des textes des appareils",
+        "de": "Sprache der Gerätetexte",
+        "es": "Idioma de los textos de los dispositivos"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Names given to the new device and its features, inverter state and event texts.",
+        "fr": "Noms donnés au nouvel appareil et à ses fonctionnalités, textes d'état et d'événements de l'onduleur.",
+        "de": "Namen des neuen Geräts und seiner Funktionen, Status- und Ereignistexte des Wechselrichters.",
+        "es": "Nombres del nuevo dispositivo y de sus funciones, textos de estado y de eventos del inversor."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "inverter_fault",
+      "label": {
+        "en": "KACO inverter: event or fault",
+        "fr": "Onduleur KACO : événement ou défaut",
+        "de": "KACO-Wechselrichter: Ereignis oder Störung",
+        "es": "Inversor KACO: evento o fallo"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The inverter reports a new event (grid voltage, overtemperature, ground fault...) or goes into fault.",
+        "fr": "L'onduleur signale un nouvel événement (tension réseau, surchauffe, défaut d'isolement...) ou passe en défaut.",
+        "de": "Der Wechselrichter meldet ein neues Ereignis (Netzspannung, Übertemperatur, Erdschluss...) oder geht in Störung.",
+        "es": "El inversor indica un nuevo evento (tensión de red, sobretemperatura, fallo a tierra...) o entra en fallo."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Inverter",
+            "fr": "Onduleur",
+            "de": "Wechselrichter",
+            "es": "Inversor"
+          },
+          "required": false
         },
         {
-          "key": "target",
+          "key": "event",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Events",
+            "fr": "Événements",
+            "de": "Ereignisse",
+            "es": "Eventos"
+          },
+          "description": {
+            "en": "Empty: every event.",
+            "fr": "Vide : tous les événements.",
+            "de": "Leer: alle Ereignisse.",
+            "es": "Vacío: todos los eventos."
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "fault",
+              "label": {
+                "en": "Inverter fault",
+                "fr": "Défaut de l'onduleur",
+                "de": "Wechselrichter-Störung",
+                "es": "Fallo del inversor"
+              }
+            },
+            {
+              "value": "ground_fault",
+              "label": {
+                "en": "Ground fault",
+                "fr": "Défaut d'isolement",
+                "de": "Erdschluss",
+                "es": "Fallo a tierra"
+              }
+            },
+            {
+              "value": "dc_over_voltage",
+              "label": {
+                "en": "DC overvoltage",
+                "fr": "Surtension DC",
+                "de": "DC-Überspannung",
+                "es": "Sobretensión CC"
+              }
+            },
+            {
+              "value": "ac_disconnect",
+              "label": {
+                "en": "AC disconnect open",
+                "fr": "Sectionneur AC ouvert",
+                "de": "AC-Trennschalter offen",
+                "es": "Seccionador CA abierto"
+              }
+            },
+            {
+              "value": "dc_disconnect",
+              "label": {
+                "en": "DC disconnect open",
+                "fr": "Sectionneur DC ouvert",
+                "de": "DC-Trennschalter offen",
+                "es": "Seccionador CC abierto"
+              }
+            },
+            {
+              "value": "grid_disconnect",
+              "label": {
+                "en": "Grid disconnected",
+                "fr": "Réseau déconnecté",
+                "de": "Netz getrennt",
+                "es": "Red desconectada"
+              }
+            },
+            {
+              "value": "cabinet_open",
+              "label": {
+                "en": "Cabinet open",
+                "fr": "Boîtier ouvert",
+                "de": "Gehäuse offen",
+                "es": "Carcasa abierta"
+              }
+            },
+            {
+              "value": "manual_shutdown",
+              "label": {
+                "en": "Manual shutdown",
+                "fr": "Arrêt manuel",
+                "de": "Manuell abgeschaltet",
+                "es": "Apagado manual"
+              }
+            },
+            {
+              "value": "over_temperature",
+              "label": {
+                "en": "Overtemperature",
+                "fr": "Surchauffe",
+                "de": "Übertemperatur",
+                "es": "Sobretemperatura"
+              }
+            },
+            {
+              "value": "over_frequency",
+              "label": {
+                "en": "Grid frequency too high",
+                "fr": "Fréquence réseau trop haute",
+                "de": "Netzfrequenz zu hoch",
+                "es": "Frecuencia de red alta"
+              }
+            },
+            {
+              "value": "under_frequency",
+              "label": {
+                "en": "Grid frequency too low",
+                "fr": "Fréquence réseau trop basse",
+                "de": "Netzfrequenz zu niedrig",
+                "es": "Frecuencia de red baja"
+              }
+            },
+            {
+              "value": "ac_over_voltage",
+              "label": {
+                "en": "Grid voltage too high",
+                "fr": "Tension réseau trop haute",
+                "de": "Netzspannung zu hoch",
+                "es": "Tensión de red alta"
+              }
+            },
+            {
+              "value": "ac_under_voltage",
+              "label": {
+                "en": "Grid voltage too low",
+                "fr": "Tension réseau trop basse",
+                "de": "Netzspannung zu niedrig",
+                "es": "Tensión de red baja"
+              }
+            },
+            {
+              "value": "blown_string_fuse",
+              "label": {
+                "en": "String fuse blown",
+                "fr": "Fusible de chaîne grillé",
+                "de": "Strangsicherung defekt",
+                "es": "Fusible de cadena fundido"
+              }
+            },
+            {
+              "value": "under_temperature",
+              "label": {
+                "en": "Temperature too low",
+                "fr": "Température trop basse",
+                "de": "Temperatur zu niedrig",
+                "es": "Temperatura demasiado baja"
+              }
+            },
+            {
+              "value": "memory_loss",
+              "label": {
+                "en": "Memory loss",
+                "fr": "Perte de mémoire",
+                "de": "Speicherverlust",
+                "es": "Pérdida de memoria"
+              }
+            },
+            {
+              "value": "hardware_test_failure",
+              "label": {
+                "en": "Hardware test failed",
+                "fr": "Échec du test matériel",
+                "de": "Hardwaretest fehlgeschlagen",
+                "es": "Fallo de prueba de hardware"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "event",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Event key",
+            "fr": "Clé de l'événement",
+            "de": "Ereignis-Schlüssel",
+            "es": "Clave del evento"
+          }
+        },
+        {
+          "key": "description",
+          "type": "string",
+          "label": {
+            "en": "Event description",
+            "fr": "Description de l'événement",
+            "de": "Ereignisbeschreibung",
+            "es": "Descripción del evento"
+          }
+        }
+      ]
+    },
+    {
+      "key": "inverter_unreachable",
+      "label": {
+        "en": "KACO inverter stops answering",
+        "fr": "L'onduleur KACO ne répond plus",
+        "de": "KACO-Wechselrichter antwortet nicht mehr",
+        "es": "El inversor KACO deja de responder"
+      },
+      "description": {
+        "en": "Three reads in a row failed. A KACO stays reachable at night: this is the network, its power or another Modbus client.",
+        "fr": "Trois lectures de suite ont échoué. Un KACO reste joignable la nuit : c'est le réseau, son alimentation ou un autre client Modbus.",
+        "de": "Drei Lesevorgänge in Folge sind fehlgeschlagen. Ein KACO bleibt nachts erreichbar: Netz, Stromversorgung oder ein anderer Modbus-Client.",
+        "es": "Tres lecturas seguidas fallaron. Un KACO sigue accesible de noche: es la red, su alimentación u otro cliente Modbus."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Inverter",
+            "fr": "Onduleur",
+            "de": "Wechselrichter",
+            "es": "Inversor"
+          },
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "inverter_reachable",
+      "label": {
+        "en": "KACO inverter answers again",
+        "fr": "L'onduleur KACO répond à nouveau",
+        "de": "KACO-Wechselrichter antwortet wieder",
+        "es": "El inversor KACO responde de nuevo"
+      },
+      "description": {
+        "en": "The inverter answers again after it stopped answering.",
+        "fr": "L'onduleur répond à nouveau après avoir cessé de répondre.",
+        "de": "Der Wechselrichter antwortet wieder, nachdem er nicht mehr geantwortet hatte.",
+        "es": "El inversor responde de nuevo después de haber dejado de responder."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Inverter",
+            "fr": "Onduleur",
+            "de": "Wechselrichter",
+            "es": "Inversor"
+          },
+          "required": false
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "read_inverter",
+      "label": {
+        "en": "Read the KACO inverter",
+        "fr": "Lire l'onduleur KACO",
+        "de": "KACO-Wechselrichter lesen",
+        "es": "Leer el inversor KACO"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Reads the inverter now and gives its power, today's production and state to the next actions.",
+        "fr": "Lit l'onduleur maintenant et donne sa puissance, sa production du jour et son état aux actions suivantes.",
+        "de": "Liest den Wechselrichter jetzt und gibt Leistung, heutige Produktion und Status an die nächsten Aktionen.",
+        "es": "Lee el inversor ahora y pasa su potencia, la producción de hoy y su estado a las acciones siguientes."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Inverter",
+            "fr": "Onduleur",
+            "de": "Wechselrichter",
+            "es": "Inversor"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "ac_power",
+          "type": "number",
+          "label": {
+            "en": "AC power (W)",
+            "fr": "Puissance AC (W)",
+            "de": "AC-Leistung (W)",
+            "es": "Potencia CA (W)"
+          }
+        },
+        {
+          "key": "production_today",
+          "type": "number",
+          "label": {
+            "en": "Production today (kWh)",
+            "fr": "Production du jour (kWh)",
+            "de": "Produktion heute (kWh)",
+            "es": "Producción de hoy (kWh)"
+          }
+        },
+        {
+          "key": "energy_total",
+          "type": "number",
+          "label": {
+            "en": "Total production (kWh)",
+            "fr": "Production totale (kWh)",
+            "de": "Gesamtproduktion (kWh)",
+            "es": "Producción total (kWh)"
+          }
+        },
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "Inverter state",
+            "fr": "État de l'onduleur",
+            "de": "Wechselrichter-Status",
+            "es": "Estado del inversor"
+          }
+        },
+        {
+          "key": "producing",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Producing",
+            "fr": "En production",
+            "de": "Produziert",
+            "es": "Produciendo"
+          }
+        },
+        {
+          "key": "events",
+          "type": "string",
+          "label": {
+            "en": "Active events",
+            "fr": "Événements actifs",
+            "de": "Aktive Ereignisse",
+            "es": "Eventos activos"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "kaco_inverter",
+      "label": {
+        "en": "KACO inverter",
+        "fr": "Onduleur KACO",
+        "de": "KACO-Wechselrichter",
+        "es": "Inversor KACO"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Production now, today and in total, temperature, 24 h chart, state, events, MPPT and grid.",
+        "fr": "Production instantanée, du jour et totale, température, courbe 24 h, état, événements, MPPT, réseau.",
+        "de": "Produktion jetzt, heute und gesamt, Temperatur, 24-h-Kurve, Status, Ereignisse, MPPT und Netz.",
+        "es": "Producción actual, de hoy y total, temperatura, curva 24 h, estado, eventos, MPPT y red."
+      },
+      "icon": "sun",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Inverter",
+            "fr": "Onduleur",
+            "de": "Wechselrichter",
+            "es": "Inversor"
+          },
+          "description": {
+            "en": "Empty: the configured inverter.",
+            "fr": "Vide : l'onduleur configuré.",
+            "de": "Leer: der eingerichtete Wechselrichter.",
+            "es": "Vacío: el inversor configurado."
+          },
+          "required": false
+        },
+        {
+          "key": "show_chart",
+          "type": "boolean",
+          "label": {
+            "en": "Show the 24 h chart",
+            "fr": "Afficher la courbe 24 h",
+            "de": "24-h-Kurve anzeigen",
+            "es": "Mostrar la curva de 24 h"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_details",
+          "type": "boolean",
+          "label": {
+            "en": "Show panels, MPPT and grid",
+            "fr": "Afficher panneaux, MPPT et réseau",
+            "de": "Module, MPPT und Netz anzeigen",
+            "es": "Mostrar paneles, MPPT y red"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }
